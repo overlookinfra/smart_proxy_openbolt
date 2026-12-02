@@ -7,7 +7,7 @@
 [![RubyGem Downloads](https://img.shields.io/gem/dt/smart_proxy_openbolt.svg)](https://rubygems.org/gems/smart_proxy_openbolt)
 
 This plugin adds [OpenBolt](https://github.com/OpenVoxProject/openbolt) support to [Foreman's Smart Proxy](https://github.com/theforeman/smart-proxy).
-It exposes an HTTP API that the [foreman_openbolt](https://github.com/overlookinfra/foreman_openbolt) plugin uses to run Tasks and Plans on remote targets via the OpenBolt CLI.
+It exposes an HTTP API that the [foreman_openbolt](https://github.com/overlookinfra/foreman_openbolt) plugin uses to run Tasks on remote targets via the OpenBolt CLI.
 
 ## Introduction
 
@@ -18,7 +18,7 @@ This smart proxy plugin wraps the OpenBolt CLI and provides:
 
 * A REST API for listing available tasks, launching task runs, and retrieving results
 * Concurrent job execution via a configurable thread pool
-* Disk-based result storage so results survive proxy restarts
+* Disk-based result storage, so the results of finished jobs survive proxy restarts
 * Transport option forwarding (SSH, WinRM, Choria) from the Foreman UI
 
 The Foreman UI talks to this plugin; it does not invoke OpenBolt directly. See the [foreman_openbolt README](https://github.com/overlookinfra/foreman_openbolt) for screenshots and the full user-facing workflow.
@@ -59,7 +59,7 @@ The plugin is configured in `settings.d/openbolt.yml` on the Smart Proxy host. A
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `enabled` | `https` | Enable the plugin (`https`, `http`, or `false`) |
+| `enabled` | `https` | Enable the plugin (`https` or `false`). The API is served over HTTPS only. |
 | `environment_path` | `/etc/puppetlabs/code/environments/production` | Path to the Puppet environment containing Tasks and Plans |
 | `workers` | `20` | Number of threads in the job executor pool |
 | `concurrency` | `100` | Maximum number of concurrent target connections per job |
@@ -140,7 +140,7 @@ The plugin mounts its API at `/openbolt` on the Smart Proxy. All endpoints are u
 |--------|----------|-------------|
 | `GET` | `/openbolt/tasks` | List available tasks from the configured environment |
 | `GET` | `/openbolt/tasks/reload` | Clear the task cache and reload from disk |
-| `GET` | `/openbolt/tasks/options` | Get available transport options (SSH, WinRM, Choria) |
+| `GET` | `/openbolt/tasks/options` | Get the supported OpenBolt options and the transports that each one applies to |
 | `POST` | `/openbolt/launch/task` | Launch a task run against specified targets |
 | `GET` | `/openbolt/job/:id/status` | Get the status of a running or completed job |
 | `GET` | `/openbolt/job/:id/result` | Get the full result of a completed job |
@@ -215,7 +215,7 @@ To build both packages in CI instead, run the [Build Packages](../../actions/wor
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `FOREMAN_PACKAGING_REPO` | `https://github.com/theforeman/foreman-packaging.git` | Git URL for foreman-packaging |
-| `FOREMAN_VERSION` | `3.18` | Foreman version for package builds |
+| `FOREMAN_VERSION` | latest stable release | Foreman version for package builds |
 
 ## Contributing and support
 
