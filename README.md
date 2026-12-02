@@ -263,7 +263,7 @@ After the gem is published to RubyGems, both RPM and DEB packages need to be upd
 
 A bot automatically creates PRs against the `rpm/develop` and `deb/develop` branches to pick up the new gem version. These PRs build packages for Foreman nightly.
 
-For stable Foreman releases (currently 3.17 and 3.18), cherry-pick the packaging commits from the develop branches into the corresponding stable branches. For each stable version you want to support:
+For stable Foreman releases, cherry-pick the packaging commits from the develop branches into the corresponding stable branches. The `backport` rake task in the foreman_openbolt repo does this for both gems and for every supported Foreman version, as the [Releasing](https://github.com/overlookinfra/foreman_openbolt/blob/main/docs/releasing.md) guide there describes. To do it by hand, for each stable version you want to support:
 
 ```bash
 cd foreman-packaging
