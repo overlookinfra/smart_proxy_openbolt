@@ -1,6 +1,6 @@
 # Smart Proxy - OpenBolt
 
-[![License](https://img.shields.io/github/license/overlookinfra/smart_proxy_openbolt.svg)](https://github.com/overlookinfra/smart_proxy_openbolt/blob/master/LICENSE)
+[![License](https://img.shields.io/github/license/overlookinfra/smart_proxy_openbolt.svg)](https://github.com/overlookinfra/smart_proxy_openbolt/blob/main/LICENSE)
 [![Test](https://github.com/overlookinfra/smart_proxy_openbolt/actions/workflows/ci.yml/badge.svg)](https://github.com/overlookinfra/smart_proxy_openbolt/actions/workflows/ci.yml)
 [![Release](https://github.com/overlookinfra/smart_proxy_openbolt/actions/workflows/release.yml/badge.svg)](https://github.com/overlookinfra/smart_proxy_openbolt/actions/workflows/release.yml)
 [![RubyGem Version](https://img.shields.io/gem/v/smart_proxy_openbolt.svg)](https://rubygems.org/gems/smart_proxy_openbolt)
