@@ -43,6 +43,9 @@ class JobTest < SmartProxyOpenboltTestCase
 
     result_file = File.join(@test_log_dir, 'failing-uuid.json')
     content = JSON.parse(File.read(result_file))
+    assert_equal 1, content['schema']
+    assert_equal 'exception', content['status']
+    assert_equal 'RuntimeError: intentional test error', content['value']
     assert content['message'].include?('intentional test error')
   end
 

@@ -70,6 +70,18 @@ class ExecutorTest < SmartProxyOpenboltTestCase
     assert_equal 'some log', result['log']
   end
 
+  def test_status_and_result_read_raised_job_from_disk_when_not_cached
+    id = 'raised-job-uuid'
+    job = Proxy::OpenBolt::TaskJob.new('test::task', {}, {}, ['node1'])
+    job.id = id
+    Proxy::OpenBolt.stubs(:openbolt).raises(Errno::ENOENT, 'bolt')
+    # Run the job outside the executor so it is not cached, as after a proxy restart
+    job.process
+
+    assert_equal :exception, @executor.status(id)
+    assert_equal File.read(File.join(@test_log_dir, "#{id}.json")), @executor.result(id)
+  end
+
   def test_status_returns_cached_job
     job = make_stubbed_task_job
     id = @executor.add_job(job)
