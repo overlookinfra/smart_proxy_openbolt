@@ -99,7 +99,7 @@ namespace :build do
     FileUtils.rm_f(Dir.glob('pkg/rubygem-smart_proxy_openbolt-*.rpm'))
 
     Container.run_once(
-      image: build_rpm_builder_image(FOREMAN_VERSION),
+      image: build_rpm_builder_image(selected_foreman_version),
       cmd: <<~BASH,
         set -e
         cp /build/pkg/#{GEM_FILENAME} ~/rpmbuild/SOURCES/
@@ -108,7 +108,7 @@ namespace :build do
         rpmbuild -ba ~/rpmbuild/SPECS/rubygem-smart_proxy_openbolt.spec
         cp ~/rpmbuild/RPMS/noarch/rubygem-smart_proxy_openbolt-*.rpm /build/pkg/
       BASH
-      volumes: { Dir.pwd => '/build', foreman_packaging_path(FOREMAN_VERSION) => '/opt/foreman-packaging' },
+      volumes: { Dir.pwd => '/build', foreman_packaging_path(selected_foreman_version) => '/opt/foreman-packaging' },
       platform: 'linux/amd64'
     )
 
@@ -121,7 +121,7 @@ namespace :build do
   task deb: :gem do
     FileUtils.rm_f(Dir.glob('pkg/ruby-smart-proxy-openbolt*.deb'))
     Container.run_once(
-      image: build_deb_builder_image(FOREMAN_VERSION),
+      image: build_deb_builder_image(selected_foreman_version),
       cmd: <<~BASH,
         set -e
         export DEBEMAIL="packaging@overlookinfratech.com"
