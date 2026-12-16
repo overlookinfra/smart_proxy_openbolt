@@ -42,7 +42,13 @@ module Proxy::OpenBolt
         logger.error("Job #{@id} failed (#{e.class}): #{e.message}")
         logger.debug(e.backtrace.join("\n")) if e.backtrace
         begin
-          store_result({ message: e.full_message, backtrace: e.backtrace })
+          store_result({
+            schema: 1,
+            status: :exception,
+            value: "#{e.class}: #{e.message}",
+            message: e.full_message,
+            backtrace: e.backtrace,
+          })
         rescue StandardError => store_error
           logger.error("Job #{@id}: failed to store error result: #{store_error.message}")
           logger.debug(store_error.backtrace.join("\n")) if store_error.backtrace
