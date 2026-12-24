@@ -209,40 +209,45 @@ module Proxy::OpenBolt
     end
 
     def reload_tasks
-      task_data = {}
-
-      # Get a list of all tasks
-      command = ['bolt', 'task', 'show',
-                 '--project', Plugin.settings.environment_path,
-                 '--format', 'json']
-      parsed = openbolt_json(command)
-      task_list = parsed['tasks']
-      unless task_list.is_a?(Array)
-        raise Error.new(
-          message: "Unexpected output from 'bolt task show': expected 'tasks' to be an array, got #{task_list.class}."
-        )
-      end
-
-      # Get metadata for each task
-      task_list.each do |task_entry|
-        name = task_entry[0]
-        command = ['bolt', 'task', 'show', name,
-                   '--project', Plugin.settings.environment_path,
-                   '--format', 'json']
-        result = openbolt_json(command)
-        metadata = result['metadata']
+      @tasks = load_definitions('task') do |name, shown|
+        metadata = shown['metadata']
         if metadata.nil?
           raise Error.new(
             message: "Invalid metadata found for task #{name}"
           )
         end
 
-        task_data[name] = {
+        {
           'description' => metadata['description'] || '',
           'parameters'  => metadata['parameters'] || {},
         }
       end
-      @tasks = task_data
+    end
+
+    # Loads all definitions of a kind, such as 'task'. The block gets each name
+    # with the output of its show command, and returns the definition, or nil
+    # to leave the name out.
+    def load_definitions(kind)
+      # Get a list of all names
+      command = ['bolt', kind, 'show',
+                 '--project', Plugin.settings.environment_path,
+                 '--format', 'json']
+      parsed = openbolt_json(command)
+      entries = parsed["#{kind}s"]
+      unless entries.is_a?(Array)
+        raise Error.new(
+          message: "Unexpected output from 'bolt #{kind} show': expected '#{kind}s' to be an array, got #{entries.class}."
+        )
+      end
+
+      # Get the definition for each name
+      entries.to_h do |entry|
+        name = entry[0]
+        command = ['bolt', kind, 'show', name,
+                   '--project', Plugin.settings.environment_path,
+                   '--format', 'json']
+        [name, yield(name, openbolt_json(command))]
+      end.compact
     end
 
     # Normalize options and parameters, since the UI may send unspecified options as empty strings
