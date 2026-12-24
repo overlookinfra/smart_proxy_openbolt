@@ -266,10 +266,7 @@ module Proxy::OpenBolt
       unless data.is_a?(Hash)
         raise Error.new(message: 'Data passed in to launch_task function is not a hash. This is most likely a bug in the smart_proxy_openbolt plugin. Please file an issue with the maintainers.')
       end
-      fields = ['name', 'parameters', 'targets', 'options']
-      unless fields.all? { |k| data.key?(k) }
-        raise Error.new(message: "You must provide values for 'name', 'parameters', 'targets', and 'options'.")
-      end
+      check_launch_fields(data, ['name', 'parameters', 'targets', 'options'])
       name = data['name']
       params = data['parameters'] || {}
       targets = data['targets']
@@ -282,37 +279,63 @@ module Proxy::OpenBolt
 
       # Validate name
       raise Error.new(message: "You must provide a value for 'name'.") unless name.is_a?(String) && !name.empty?
-      raise Error.new(message: "Task #{name} not found.") unless tasks.key?(name)
+      definition = find_definition('Task', name, tasks)
 
-      # Validate parameters
-      raise Error.new(message: "The 'parameters' value should be a hash.") unless params.is_a?(Hash)
-      extra = params.keys - tasks[name]['parameters'].keys
+      params = validate_parameters(params, definition['parameters'])
+      targets = parse_targets('targets', targets)
+      options = validate_options(options)
+
+      ### Run the task ###
+      task = TaskJob.new(name, params, options, targets)
+      id = executor.add_job(task)
+
+      { id: id }.to_json
+    end
+
+    def check_launch_fields(data, fields)
+      return if fields.all? { |field| data.key?(field) }
+      quoted = fields.map { |field| "'#{field}'" }
+      raise Error.new(message: "You must provide values for #{quoted[0...-1].join(', ')}, and #{quoted.last}.")
+    end
+
+    def find_definition(label, name, definitions)
+      raise Error.new(message: "#{label} #{name} not found.") unless definitions.key?(name)
+      definitions[name]
+    end
+
+    def validate_parameters(parameters, known)
+      raise Error.new(message: "The 'parameters' value should be a hash.") unless parameters.is_a?(Hash)
+      extra = parameters.keys - known.keys
       raise Error.new(message: "Unknown parameters: #{extra}") unless extra.empty?
 
       # Normalize parameters, ensuring blank values are not passed
-      params = normalize_values(params)
-      logger.info("Normalized parameters: #{params.inspect}")
+      parameters = normalize_values(parameters)
+      logger.info("Normalized parameters: #{parameters.inspect}")
 
       # Check required parameters after normalization so blank values are caught
       missing = []
-      tasks[name]['parameters'].each do |k, v|
-        next if v['type']&.start_with?('Optional[')
-        next if v.key?('default')
-        missing << k unless params.key?(k)
+      known.each do |name, metadata|
+        next if metadata['type']&.start_with?('Optional[')
+        next if metadata.key?('default')
+        missing << name unless parameters.key?(name)
       end
       raise Error.new(message: "Missing required parameters: #{missing}") unless missing.empty?
+      parameters
+    end
 
-      # Validate targets
-      raise Error.new(message: "The 'targets' value should be a string or an array.") unless targets.is_a?(String) || targets.is_a?(Array)
-      if targets.is_a?(Array)
-        raise Error.new(message: "All target values must be strings.") unless targets.all?(String)
-        targets = targets.map(&:strip).reject(&:empty?)
+    def parse_targets(label, value)
+      raise Error.new(message: "The '#{label}' value should be a string or an array.") unless value.is_a?(String) || value.is_a?(Array)
+      if value.is_a?(Array)
+        raise Error.new(message: "All target values must be strings.") unless value.all?(String)
+        targets = value.map(&:strip).reject(&:empty?)
       else
-        targets = targets.split(',').map(&:strip).reject(&:empty?)
+        targets = value.split(',').map(&:strip).reject(&:empty?)
       end
-      raise Error.new(message: "The 'targets' value should not be empty.") if targets.empty?
+      raise Error.new(message: "The '#{label}' value should not be empty.") if targets.empty?
+      targets
+    end
 
-      # Validate options
+    def validate_options(options)
       raise Error.new(message: "The 'options' value should be a hash.") unless options.is_a?(Hash)
       unknown = options.keys - OPENBOLT_OPTIONS.keys
       raise Error.new(message: "Invalid options specified: #{unknown}") unless unknown.empty?
@@ -409,12 +432,7 @@ module Proxy::OpenBolt
         [key, value]
       end
       logger.info("Final options: #{scrub(options, options.inspect)}")
-
-      ### Run the task ###
-      task = TaskJob.new(name, params, options, targets)
-      id = executor.add_job(task)
-
-      { id: id }.to_json
+      options
     end
 
     # /job/:id/status
