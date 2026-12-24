@@ -36,15 +36,7 @@ module Proxy::OpenBolt
     end
 
     post '/launch/task' do
-      catch_errors do
-        begin
-          request.body.rewind
-          data = JSON.parse(request.body.read)
-        rescue JSON::ParserError => e
-          raise Error.new(message: "Invalid JSON in request body: #{e.message}")
-        end
-        Proxy::OpenBolt.launch_task(data)
-      end
+      catch_errors { Proxy::OpenBolt.launch_task(parse_request_body) }
     end
 
     get '/job/:id/status' do |id|
@@ -65,6 +57,13 @@ module Proxy::OpenBolt
       yield
     rescue Error => e
       e.to_json
+    end
+
+    def parse_request_body
+      request.body.rewind
+      JSON.parse(request.body.read)
+    rescue JSON::ParserError => e
+      raise Error.new(message: "Invalid JSON in request body: #{e.message}")
     end
   end
 end
