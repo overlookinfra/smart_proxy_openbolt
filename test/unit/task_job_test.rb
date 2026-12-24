@@ -92,6 +92,24 @@ class TaskJobTest < SmartProxyOpenboltTestCase
     assert_equal :success, result.status
   end
 
+  def test_execute_passes_whole_command_line_in_order
+    command = ['bolt', 'task', 'run', 'my::task',
+               '--targets', 'node1,node2',
+               '--no-save-rerun',
+               '--concurrency=10',
+               '--connect-timeout=5',
+               '--project', '/tmp/test-environments',
+               '--format', 'json',
+               '--no-color',
+               '--transport=ssh', '--verbose',
+               'msg=hello world']
+    Proxy::OpenBolt.expects(:openbolt).with(command).returns(['{"items":[]}', 'log', 0])
+
+    options = { 'transport' => 'ssh', 'verbose' => true }
+    job = Proxy::OpenBolt::TaskJob.new('my::task', { 'msg' => 'hello world' }, options, ['node1', 'node2'])
+    job.execute
+  end
+
   def test_execute_scrubs_sensitive_options
     Proxy::OpenBolt.stubs(:openbolt).returns(['{"items":[]}', 'password=secret123 in log', 0])
 
